@@ -27,16 +27,16 @@ export class FarmController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.farmService.findOne(+id);
+    return this.farmService.findOne(id);
   }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateFarmDto: UpdateFarmDto) {
-    return this.farmService.update(+id, updateFarmDto);
+    return this.farmService.update(id, updateFarmDto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.farmService.remove(+id);
+    return this.farmService.remove(id);
   }
 }
