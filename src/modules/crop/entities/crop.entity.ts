@@ -1,18 +1,17 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
-import { Farm } from '../../farm/entities/farm.entity';
-import { Harvest } from '../../harvest/entities/harvest.entity';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
+import { CropHarvest } from './crop-havest';
 
-@Entity()
+@Entity('crops')
 export class Crop {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column()
+  @Column({ unique: true })
   name: string;
 
-  @ManyToOne(() => Farm, (farm) => farm.crops, { onDelete: 'CASCADE' })
-  farm: Farm;
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  createdAt: Date;
 
-  @ManyToOne(() => Harvest, (harvest) => harvest.crops, { onDelete: 'CASCADE' })
-  harvest: Harvest;
+  @OneToMany(() => CropHarvest, (cropHarvest) => cropHarvest.crop)
+  cropHarvests: CropHarvest[];
 }

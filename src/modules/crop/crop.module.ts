@@ -1,14 +1,21 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+
 import { Crop } from './entities/crop.entity';
-import { CropService } from './crop.service';
-import { CropController } from './crop.controller';
+import { Harvest } from '../harvest/entities/harvest.entity';
+import { CropHarvest } from './entities/crop-havest';
+import { Farm } from '../farm/entities/farm.entity';
+import { FarmsModule } from '../farm/farm.module';
+import { CropsController } from './crop.controller';
+import { CropsService } from './crop.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Crop])],
-  controllers: [CropController],
-  providers: [CropService],
-  exports: [TypeOrmModule], // importante se outros módulos precisarem da entidade
+  imports: [
+    TypeOrmModule.forFeature([Crop, Harvest, CropHarvest, Farm]),
+    FarmsModule,
+  ],
+  controllers: [CropsController],
+  providers: [CropsService],
+  exports: [CropsService],
 })
-export class CropModule {}
-
+export class CropsModule {}

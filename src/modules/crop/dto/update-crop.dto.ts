@@ -1,4 +1,4 @@
 import { PartialType } from '@nestjs/swagger';
-import { CreateCropDto } from './create-crop.dto';
+import { CreateHarvestDto } from '../../../modules/harvest/dto/create-harvest.dto';
 
-export class UpdateCropDto extends PartialType(CreateCropDto) {}
+export class UpdateCropDto extends PartialType(CreateHarvestDto) {}
