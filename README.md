@@ -97,6 +97,9 @@ DATABASE_URL=postgres://postgres:postgres@postgres:5432/rural_db
 # Construir e iniciar os contêineres
 docker-compose up --build -d
 
+# Popular o banco de dados
+docker exec -it rural_producers_api npm run seed
+
 # Verificar se os contêineres estão rodando
 docker-compose ps
 
