@@ -1,38 +1,66 @@
 version: '3.8'
 
 services:
-  db:
-    image: postgres:16
+  postgres:
+    image: postgres:14-alpine
+    container_name: rural_producers_db
+    restart: unless-stopped
     ports:
       - "5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-rural_db}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8"
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-rural_db}"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 20
+      start_period: 10s
+    networks:
+      - rural_network
 
   api:
-    build: .
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DATABASE_HOST: ${DATABASE_HOST}
-      DATABASE_PORT: ${DATABASE_PORT}
-      DATABASE_USER: ${DATABASE_USER}
-      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
-      DATABASE_NAME: ${DATABASE_NAME}
-      DATABASE_URL: ${DATABASE_URL}
-    ports:
-      - "3001:3001"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rural_producers_api
     restart: unless-stopped
-    command: npm run start:prod
+    environment:
+      NODE_ENV: development
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${POSTGRES_USER:-postgres}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      DATABASE_NAME: ${POSTGRES_DB:-rural_db}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    networks:
+      - rural_network
+    command: >
+      sh -c "
+        echo '⏳ Aguardando banco de dados...' &&
+        sleep 20 &&
+        echo '🔍 Testando conexão com banco...' &&
+        until pg_isready -h postgres -p 5432 -U ${POSTGRES_USER:-postgres}; do
+          echo '⏳ Banco não está pronto, aguardando...'
+          sleep 5
+        done &&
+        echo '✅ Banco de dados conectado!' &&
+        echo '🚀 Iniciando aplicação...' &&
+        npm run start:dev
+      "
 
 volumes:
-  pgdata:
+  postgres_data:
+    driver: local
+
+networks:
+  rural_network:
+    driver: bridge
