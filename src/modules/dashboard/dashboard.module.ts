@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { DashboardService } from './dashboard.service';
 import { DashboardController } from './dashboard.controller';
+import { DashboardService } from './dashboard.service';
 import { Farm } from '../farm/entities/farm.entity';
-import { Crop } from '../crop/entities/crop.entity';
+import { CropHarvest } from '../crop/entities/crop-havest';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Farm, Crop])],
+  imports: [TypeOrmModule.forFeature([Farm, CropHarvest])],
   controllers: [DashboardController],
   providers: [DashboardService],
 })
-export class DashboardModule {} 
+export class DashboardModule {}

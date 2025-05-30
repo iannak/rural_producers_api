@@ -1,61 +1,111 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Farm } from '../farm/entities/farm.entity';
-import { Crop } from '../crop/entities/crop.entity';
+import { CropHarvest } from '../crop/entities/crop-havest';
 
 @Injectable()
 export class DashboardService {
+  private readonly logger = new Logger(DashboardService.name);
+
   constructor(
     @InjectRepository(Farm)
-    private farmRepository: Repository<Farm>,
-    @InjectRepository(Crop)
-    private cropRepository: Repository<Crop>,
+    private readonly farmRepository: Repository<Farm>,
+    @InjectRepository(CropHarvest)
+    private readonly cropHarvestRepository: Repository<CropHarvest>,
   ) {}
 
-  async getTotalFarms(): Promise<number> {
+  async getDashboardData() {
+    this.logger.log('Getting dashboard data');
+
+    const [
+      totalFarms,
+      totalArea,
+      stateDistribution,
+      cropDistribution,
+      landUseDistribution,
+    ] = await Promise.all([
+      this.getTotalFarms(),
+      this.getTotalArea(),
+      this.getStateDistribution(),
+      this.getCropDistribution(),
+      this.getLandUseDistribution(),
+    ]);
+
+    return {
+      totalFarms,
+      totalArea,
+      stateDistribution,
+      cropDistribution,
+      landUseDistribution,
+    };
+  }
+
+  private async getTotalFarms(): Promise<number> {
     return this.farmRepository.count();
   }
 
-  async getTotalHectares(): Promise<number> {
+  private async getTotalArea(): Promise<number> {
     const result = await this.farmRepository
       .createQueryBuilder('farm')
       .select('SUM(farm.totalArea)', 'total')
       .getRawOne();
-    return result?.total || 0;
+
+    return Number(result.total) || 0;
   }
 
-  async getFarmsByState(): Promise<{ state: string; count: number }[]> {
-    return this.farmRepository
+  private async getStateDistribution() {
+    const result = await this.farmRepository
       .createQueryBuilder('farm')
       .select('farm.state', 'state')
-      .addSelect('COUNT(*)', 'count')
+      .addSelect('COUNT(farm.id)', 'count')
+      .addSelect('SUM(farm.totalArea)', 'area')
       .groupBy('farm.state')
       .getRawMany();
+
+    return result.map((item) => ({
+      state: item.state,
+      count: Number(item.count),
+      area: Number(item.area),
+    }));
   }
 
-  async getCropsByType(): Promise<{ name: string; count: number }[]> {
-    return this.cropRepository
-      .createQueryBuilder('crop')
-      .select('crop.name', 'name')
-      .addSelect('COUNT(*)', 'count')
+  private async getCropDistribution() {
+    const result = await this.cropHarvestRepository
+      .createQueryBuilder('cropHarvest')
+      .leftJoinAndSelect('cropHarvest.crop', 'crop')
+      .leftJoinAndSelect('cropHarvest.harvest', 'harvest')
+      .select('crop.name', 'cropName')
+      .addSelect('harvest.name', 'harvestName')
+      .addSelect('COUNT(cropHarvest.id)', 'count')
+      .addSelect('SUM(cropHarvest.plantedArea)', 'area')
       .groupBy('crop.name')
+      .addGroupBy('harvest.name')
       .getRawMany();
+
+    return result.map((item) => ({
+      cropName: item.cropName,
+      harvestName: item.harvestName,
+      count: Number(item.count),
+      area: Number(item.area) || 0,
+    }));
   }
 
-  async getLandUse(): Promise<{
-    arableArea: number;
-    vegetationArea: number;
-  }> {
+  private async getLandUseDistribution() {
     const result = await this.farmRepository
       .createQueryBuilder('farm')
       .select('SUM(farm.arableArea)', 'arableArea')
       .addSelect('SUM(farm.vegetationArea)', 'vegetationArea')
+      .addSelect(
+        'SUM(farm.totalArea - farm.arableArea - farm.vegetationArea)',
+        'otherArea',
+      )
       .getRawOne();
 
     return {
-      arableArea: result?.arableArea || 0,
-      vegetationArea: result?.vegetationArea || 0,
+      arableArea: Number(result.arableArea) || 0,
+      vegetationArea: Number(result.vegetationArea) || 0,
+      otherArea: Number(result.otherArea) || 0,
     };
   }
-} 
+}

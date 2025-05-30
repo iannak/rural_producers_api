@@ -1,14 +1,14 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { FarmService } from './farm.service';
-import { FarmController } from './farm.controller';
 import { Farm } from './entities/farm.entity';
+import { ProducersModule } from '../producer/producer.module';
+import { FarmsController } from './farm.controller';
+import { FarmsService } from './farm.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Farm])],
-  controllers: [FarmController],
-  providers: [FarmService],
-  exports: [FarmService, TypeOrmModule], // ✅ importante exportar ambos
+  imports: [TypeOrmModule.forFeature([Farm]), ProducersModule],
+  controllers: [FarmsController],
+  providers: [FarmsService],
+  exports: [FarmsService],
 })
-export class FarmModule {}
-
+export class FarmsModule {}

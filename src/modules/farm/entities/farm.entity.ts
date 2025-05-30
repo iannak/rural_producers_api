@@ -1,14 +1,15 @@
+import { CropHarvest } from '../../crop/entities/crop-havest';
+import { Producer } from '../../producer/entities/producer.entity';
 import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
   ManyToOne,
   OneToMany,
+  JoinColumn,
 } from 'typeorm';
-import { Producer } from '../../producer/entities/producer.entity';
-import { Crop } from '../../crop/entities/crop.entity';
 
-@Entity()
+@Entity('farms')
 export class Farm {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -22,18 +23,32 @@ export class Farm {
   @Column()
   state: string;
 
-  @Column('float')
+  @Column('decimal', { precision: 10, scale: 2 })
   totalArea: number;
 
-  @Column('float')
+  @Column('decimal', { precision: 10, scale: 2 })
   arableArea: number;
 
-  @Column('float')
+  @Column('decimal', { precision: 10, scale: 2 })
   vegetationArea: number;
 
-  @ManyToOne(() => Producer, producer => producer.farms, { onDelete: 'CASCADE' })
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  createdAt: Date;
+
+  @Column({
+    type: 'timestamp',
+    default: () => 'CURRENT_TIMESTAMP',
+    onUpdate: 'CURRENT_TIMESTAMP',
+  })
+  updatedAt: Date;
+
+  @ManyToOne(() => Producer, (producer) => producer.farms)
+  @JoinColumn({ name: 'producer_id' })
   producer: Producer;
 
-  @OneToMany(() => Crop, crop => crop.farm)
-  crops: Crop[];
+  @Column()
+  producerId: string;
+
+  @OneToMany(() => CropHarvest, (cropHarvest) => cropHarvest.farm)
+  cropHarvests: CropHarvest[];
 }
