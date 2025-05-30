@@ -1,59 +1,62 @@
-import * as crypto from 'crypto';
-
-if (!(global as any).crypto) {
-  (global as any).crypto = {
-    randomUUID: crypto.randomUUID,
-  };
-}
-
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { Logger, NestMiddleware, Injectable } from '@nestjs/common';
-import { Request, Response, NextFunction } from 'express';
-import { CustomLoggerService } from './shared/services/logger.service';
-
-@Injectable()
-class LoggerMiddleware implements NestMiddleware {
-  use(req: Request, res: Response, next: NextFunction) {
-    const { method, originalUrl, ip } = req;
-    const startTime = Date.now();
-
-    res.on('finish', () => {
-      const duration = Date.now() - startTime;
-      const { statusCode } = res;
-      const contentLength = res.get('content-length');
-
-      Logger.log(
-        `${method} ${originalUrl} ${statusCode} ${contentLength} - ${duration}ms - ${ip}`,
-        'RequestLogger',
-      );
-    });
-    next();
-  }
-}
+import { Logger } from '@nestjs/common';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
-    logger: new CustomLoggerService(),
-  });
+  const logger = new Logger('Bootstrap');
+  const app = await NestFactory.create(AppModule);
 
-  app.use(new LoggerMiddleware().use);
-  Logger.log('🚀 Application starting...', 'Bootstrap');
+  // Configurar validação global
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
+  // Configurar CORS
+  app.enableCors();
+
+  // Configurar prefixo global da API
+  app.setGlobalPrefix('api');
+
+  // Configurar Swagger
   const config = new DocumentBuilder()
-    .setTitle('Rural Producers API')
-    .setDescription('Gerenciamento de produtores, fazendas, safras e culturas.')
+    .setTitle('API de Gerenciamento de Produtores Rurais')
+    .setDescription(
+      'API para gerenciar produtores rurais, fazendas, culturas e safras',
+    )
     .setVersion('1.0')
+    .addTag('producers', 'Operações relacionadas a produtores rurais')
+    .addTag('farms', 'Operações relacionadas a fazendas')
+    .addTag('crops', 'Operações relacionadas a culturas e safras')
+    .addTag('dashboard', 'Operações relacionadas ao dashboard')
+    .addBearerAuth() // Preparação para futura autenticação
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document);
 
-  await app.listen(3001);
-  Logger.log(
-    `🚀 Application is running on: ${await app.getUrl()}`,
-    'Bootstrap',
+  // Configurações adicionais do Swagger
+  SwaggerModule.setup('api/docs', app, document, {
+    swaggerOptions: {
+      persistAuthorization: true,
+      docExpansion: 'none',
+      tagsSorter: 'alpha',
+      operationsSorter: 'alpha',
+      tryItOutEnabled: true,
+      displayRequestDuration: true,
+    },
+  });
+
+  const port = process.env.PORT || 3000;
+  await app.listen(port);
+  logger.log(`Application is running on: http://localhost:${port}`);
+  logger.log(
+    `Swagger documentation is available at: http://localhost:${port}/api/docs`,
   );
 }
+
 bootstrap();
