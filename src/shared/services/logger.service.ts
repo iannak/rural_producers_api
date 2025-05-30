@@ -52,7 +52,10 @@ export class CustomLoggerService implements LoggerService {
   }
 
   debug(message: string, context?: string) {
-    this.logger.debug(message, { context, timestamp: new Date().toISOString() });
+    this.logger.debug(message, {
+      context,
+      timestamp: new Date().toISOString(),
+    });
   }
 
   verbose(message: string, context?: string) {
@@ -61,4 +64,4 @@ export class CustomLoggerService implements LoggerService {
       timestamp: new Date().toISOString(),
     });
   }
-} 
+}

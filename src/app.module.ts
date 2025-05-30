@@ -1,35 +1,43 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ProducerModule } from './modules/producer/producer.module';
-import { FarmModule } from './modules/farm/farm.module';
-import { HarvestModule } from './modules/harvest/harvest.module';
-import { CropModule } from './modules/crop/crop.module';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { ProducersModule } from './modules/producer/producer.module';
+import { FarmsModule } from './modules/farm/farm.module';
+import { CropsModule } from './modules/crop/crop.module';
+import { Producer } from './modules/producer/entities/producer.entity';
+import { Farm } from './modules/farm/entities/farm.entity';
+import { Crop } from './modules/crop/entities/crop.entity';
+import { Harvest } from './modules/harvest/entities/harvest.entity';
+import { CropHarvest } from './modules/crop/entities/crop-havest';
+import { SeedModule } from './database/seeds/seed.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
+      inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: configService.get<string>('DATABASE_HOST'),
-        port: configService.get<number>('DATABASE_PORT'),
-        username: configService.get<string>('DATABASE_USER'),
-        password: configService.get<string>('DATABASE_PASSWORD'),
-        database: configService.get<string>('DATABASE_NAME'),
-        autoLoadEntities: true,
-        synchronize: true,
-        entities: [__dirname + '/modules/**/entities/*.entity.{ts,js}'],
+        host: configService.get('DATABASE_HOST', 'localhost'),
+        port: configService.get<number>('DATABASE_PORT', 5432),
+        username: configService.get('DATABASE_USER', 'postgres'),
+        password: configService.get('DATABASE_PASSWORD', 'postgres'),
+        database: configService.get('DATABASE_NAME', 'rural_producers'),
+        entities: [Producer, Farm, Crop, Harvest, CropHarvest],
+        synchronize: configService.get('NODE_ENV') !== 'production',
+        logging: configService.get('NODE_ENV') !== 'production',
       }),
-      inject: [ConfigService],
     }),
-    ProducerModule,
-    FarmModule,
-    HarvestModule,
-    CropModule,
+    ProducersModule,
+    FarmsModule,
+    CropsModule,
     DashboardModule,
+    SeedModule,
   ],
 })
 export class AppModule {}

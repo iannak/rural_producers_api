@@ -27,16 +27,16 @@ export class HarvestController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.harvestService.findOne(+id);
+    return this.harvestService.findOne(Number(id));
   }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateHarvestDto: UpdateHarvestDto) {
-    return this.harvestService.update(+id, updateHarvestDto);
+    return this.harvestService.update(Number(id), updateHarvestDto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.harvestService.remove(+id);
+    return this.harvestService.remove(Number(id));
   }
 }

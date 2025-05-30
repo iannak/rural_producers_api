@@ -1,14 +1,20 @@
+import { CropHarvest } from '../../crop/entities/crop-havest';
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
-import { Crop } from '../../crop/entities/crop.entity';
 
-@Entity()
+@Entity('harvests')
 export class Harvest {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column()
-  year: string;
+  @Column({ unique: true })
+  name: string; // Ex: "Safra 2021", "Safra 2022"
 
-  @OneToMany(() => Crop, (crop) => crop.harvest)
-  crops: Crop[];
+  @Column({ type: 'int' })
+  year: number;
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  createdAt: Date;
+
+  @OneToMany(() => CropHarvest, (cropHarvest) => cropHarvest.harvest)
+  cropHarvests: CropHarvest[];
 }

@@ -11,4 +11,3 @@ import { Harvest } from './entities/harvest.entity';
   exports: [HarvestService, TypeOrmModule],
 })
 export class HarvestModule {}
-

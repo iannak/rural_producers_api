@@ -1,36 +1,117 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  Logger,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Producer } from './entities/producer.entity';
 import { CreateProducerDto } from './dto/create-producer.dto';
 import { UpdateProducerDto } from './dto/update-producer.dto';
+import { CpfCnpjValidator } from 'src/common/cpf-cnpj-validator';
 
 @Injectable()
-export class ProducerService {
+export class ProducersService {
+  private readonly logger = new Logger(ProducersService.name);
+  private readonly cpfCnpjValidator = new CpfCnpjValidator();
+
   constructor(
     @InjectRepository(Producer)
-    private producerRepository: Repository<Producer>,
+    private readonly producerRepository: Repository<Producer>,
   ) {}
 
   async create(createProducerDto: CreateProducerDto): Promise<Producer> {
-    const producer = this.producerRepository.create(createProducerDto);
+    this.logger.log(
+      `Creating producer with document: ${createProducerDto.documentNumber}`,
+    );
+
+    if (!this.cpfCnpjValidator.validate(createProducerDto.documentNumber)) {
+      throw new BadRequestException('CPF ou CNPJ inválido');
+    }
+
+    const cleanDocument = createProducerDto.documentNumber.replace(
+      /[^\d]/g,
+      '',
+    );
+
+    const existingProducer = await this.producerRepository.findOne({
+      where: { documentNumber: cleanDocument },
+    });
+
+    if (existingProducer) {
+      throw new BadRequestException('Já existe um produtor com este documento');
+    }
+
+    const producer = this.producerRepository.create({
+      ...createProducerDto,
+      documentNumber: cleanDocument,
+    });
+
     return this.producerRepository.save(producer);
   }
 
   async findAll(): Promise<Producer[]> {
-    return this.producerRepository.find();
+    this.logger.log('Finding all producers');
+    return this.producerRepository.find({
+      where: { isActive: true },
+      relations: ['farms'],
+    });
   }
 
   async findOne(id: string): Promise<Producer> {
-    return this.producerRepository.findOneOrFail({ where: { id } });
+    this.logger.log(`Finding producer with id: ${id}`);
+    const producer = await this.producerRepository.findOne({
+      where: { id, isActive: true },
+      relations: ['farms'],
+    });
+
+    if (!producer) {
+      throw new NotFoundException(`Produtor com ID ${id} não encontrado`);
+    }
+
+    return producer;
   }
 
-  async update(id: string, updateProducerDto: UpdateProducerDto): Promise<Producer> {
-    await this.producerRepository.update(id, updateProducerDto);
-    return this.findOne(id);
+  async update(
+    id: string,
+    updateProducerDto: UpdateProducerDto,
+  ): Promise<Producer> {
+    this.logger.log(`Updating producer with id: ${id}`);
+    const producer = await this.findOne(id);
+
+    if (updateProducerDto.documentNumber) {
+      if (!this.cpfCnpjValidator.validate(updateProducerDto.documentNumber)) {
+        throw new BadRequestException('CPF ou CNPJ inválido');
+      }
+
+      const cleanDocument = updateProducerDto.documentNumber.replace(
+        /[^\d]/g,
+        '',
+      );
+
+      const existingProducer = await this.producerRepository.findOne({
+        where: { documentNumber: cleanDocument },
+      });
+
+      if (existingProducer && existingProducer.id !== id) {
+        throw new BadRequestException(
+          'Já existe um produtor com este documento',
+        );
+      }
+
+      updateProducerDto.documentNumber = cleanDocument;
+    }
+
+    Object.assign(producer, updateProducerDto);
+    return this.producerRepository.save(producer);
   }
 
   async remove(id: string): Promise<void> {
-    await this.producerRepository.delete(id);
+    this.logger.log(`Removing producer with id: ${id}`);
+    const producer = await this.findOne(id);
+
+    producer.isActive = false;
+    await this.producerRepository.save(producer);
   }
 }
