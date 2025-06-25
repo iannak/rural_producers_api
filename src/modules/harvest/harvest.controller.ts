@@ -6,10 +6,12 @@ import {
   Patch,
   Param,
   Delete,
+  Query,
 } from '@nestjs/common';
 import { HarvestService } from './harvest.service';
 import { CreateHarvestDto } from './dto/create-harvest.dto';
 import { UpdateHarvestDto } from './dto/update-harvest.dto';
+import { PaginationQueryDto } from '../../shared/dto/pagination-query.dto';
 
 @Controller('harvest')
 export class HarvestController {
@@ -21,8 +23,8 @@ export class HarvestController {
   }
 
   @Get()
-  findAll() {
-    return this.harvestService.findAll();
+  async findAll(@Query() paginationQuery: PaginationQueryDto) {
+    return this.harvestService.findAll(paginationQuery);
   }
 
   @Get(':id')

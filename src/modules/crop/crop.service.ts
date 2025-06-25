@@ -13,6 +13,7 @@ import { CropHarvest } from './entities/crop-havest';
 import { Farm } from '../farm/entities/farm.entity';
 import { CreateHarvestDto } from '../harvest/dto/create-harvest.dto';
 import { CreateCropHarvestDto } from './dto/create-crop-havest.dto';
+import { PaginationQueryDto } from '../../shared/dto/pagination-query.dto';
 
 @Injectable()
 export class CropsService {
@@ -39,11 +40,15 @@ export class CropsService {
     return this.cropRepository.save(crop);
   }
 
-  async findAllCrops(): Promise<Crop[]> {
-    return this.cropRepository.find({
+  async findAllCrops(paginationQuery: PaginationQueryDto) {
+    const { page = 1, limit = 10 } = paginationQuery;
+    const [data, total] = await this.cropRepository.findAndCount({
       relations: ['cropHarvests'],
       order: { name: 'ASC' },
+      skip: (page - 1) * limit,
+      take: limit,
     });
+    return { data, total, page, limit };
   }
 
   async findOneCrop(id: string): Promise<Crop> {

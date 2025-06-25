@@ -10,6 +10,7 @@ import { Producer } from './entities/producer.entity';
 import { CreateProducerDto } from './dto/create-producer.dto';
 import { UpdateProducerDto } from './dto/update-producer.dto';
 import { CpfCnpjValidator } from 'src/common/cpf-cnpj-validator';
+import { PaginationQueryDto } from '../../shared/dto/pagination-query.dto';
 
 @Injectable()
 export class ProducersService {
@@ -51,12 +52,16 @@ export class ProducersService {
     return this.producerRepository.save(producer);
   }
 
-  async findAll(): Promise<Producer[]> {
+  async findAll(paginationQuery: PaginationQueryDto) {
     this.logger.log('Finding all producers');
-    return this.producerRepository.find({
+    const { page = 1, limit = 10 } = paginationQuery;
+    const [data, total] = await this.producerRepository.findAndCount({
       where: { isActive: true },
       relations: ['farms'],
+      skip: (page - 1) * limit,
+      take: limit,
     });
+    return { data, total, page, limit };
   }
 
   async findOne(id: string): Promise<Producer> {

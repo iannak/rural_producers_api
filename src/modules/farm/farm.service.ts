@@ -10,6 +10,7 @@ import { Farm } from './entities/farm.entity';
 import { CreateFarmDto } from './dto/create-farm.dto';
 import { UpdateFarmDto } from './dto/update-farm.dto';
 import { ProducersService } from '../producer/producer.service';
+import { PaginationQueryDto } from '../../shared/dto/pagination-query.dto';
 
 @Injectable()
 export class FarmsService {
@@ -38,16 +39,20 @@ export class FarmsService {
     return this.farmRepository.save(farm);
   }
 
-  async findAll(): Promise<Farm[]> {
+  async findAll(paginationQuery: PaginationQueryDto) {
     this.logger.log('Finding all farms');
-    return this.farmRepository.find({
+    const { page = 1, limit = 10 } = paginationQuery;
+    const [data, total] = await this.farmRepository.findAndCount({
       relations: [
         'producer',
         'cropHarvests',
         'cropHarvests.crop',
         'cropHarvests.harvest',
       ],
+      skip: (page - 1) * limit,
+      take: limit,
     });
+    return { data, total, page, limit };
   }
 
   async findOne(id: string): Promise<Farm> {

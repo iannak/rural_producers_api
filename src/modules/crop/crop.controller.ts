@@ -7,6 +7,7 @@ import {
   Put,
   Delete,
   Logger,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -18,6 +19,7 @@ import {
 import { CreateCropDto } from './dto/create-crop.dto';
 import { UpdateCropDto } from './dto/update-crop.dto';
 import { CropsService } from './crop.service';
+import { PaginationQueryDto } from '../../shared/dto/pagination-query.dto';
 
 @ApiTags('crops')
 @Controller('crops')
@@ -102,25 +104,30 @@ export class CropsController {
     status: 200,
     description: 'Lista de culturas',
     schema: {
-      example: [
-        {
-          id: 'crop123-456e-789a-bcde-f012345678900',
-          name: 'Soja',
-          createdAt: '2024-01-15T09:00:00.000Z',
-          cropHarvests: [],
-        },
-        {
-          id: 'crop456-789a-bcde-f012-3456789012345',
-          name: 'Milho',
-          createdAt: '2024-01-15T09:05:00.000Z',
-          cropHarvests: [],
-        },
-      ],
+      example: {
+        data: [
+          {
+            id: 'crop123-456e-789a-bcde-f012345678900',
+            name: 'Soja',
+            createdAt: '2024-01-15T09:00:00.000Z',
+            cropHarvests: [],
+          },
+          {
+            id: 'crop456-789a-bcde-f012-3456789012345',
+            name: 'Milho',
+            createdAt: '2024-01-15T09:05:00.000Z',
+            cropHarvests: [],
+          },
+        ],
+        total: 2,
+        page: 1,
+        limit: 10
+      },
     },
   })
-  async findAllCrops() {
+  async findAllCrops(@Query() paginationQuery: PaginationQueryDto) {
     this.logger.log('GET /crops');
-    return this.cropsService.findAllCrops();
+    return this.cropsService.findAllCrops(paginationQuery);
   }
 
   @Get(':id')

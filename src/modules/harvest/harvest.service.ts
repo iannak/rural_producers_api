@@ -4,6 +4,7 @@ import { UpdateHarvestDto } from './dto/update-harvest.dto';
 import { Repository } from 'typeorm';
 import { Harvest } from './entities/harvest.entity';
 import { InjectRepository } from '@nestjs/typeorm';
+import { PaginationQueryDto } from '../../shared/dto/pagination-query.dto';
 
 @Injectable()
 export class HarvestService {
@@ -15,8 +16,12 @@ export class HarvestService {
     return `This action adds a new harvest with data: ${JSON.stringify(createHarvestDto)}`;
   }
 
-  findAll() {
-    return this.harvestRepository.find();
+  findAll(paginationQuery: PaginationQueryDto) {
+    const { page = 1, limit = 10 } = paginationQuery;
+    return this.harvestRepository.findAndCount({
+      skip: (page - 1) * limit,
+      take: limit,
+    }).then(([data, total]) => ({ data, total, page, limit }));
   }
 
   findOne(id: number) {

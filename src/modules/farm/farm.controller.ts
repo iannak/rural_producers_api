@@ -7,6 +7,7 @@ import {
   Put,
   Delete,
   Logger,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,6 +20,7 @@ import { CreateFarmDto } from './dto/create-farm.dto';
 import { UpdateFarmDto } from './dto/update-farm.dto';
 import { Farm } from './entities/farm.entity';
 import { FarmsService } from './farm.service';
+import { PaginationQueryDto } from '../../shared/dto/pagination-query.dto';
 
 @ApiTags('farms')
 @Controller('farms')
@@ -129,45 +131,52 @@ export class FarmsController {
     status: 200,
     description: 'Lista de fazendas',
     schema: {
-      example: [
-        {
-          id: '789e0123-e89b-12d3-a456-426614174002',
-          name: 'Fazenda Boa Esperança',
-          city: 'Ribeirão Preto',
-          state: 'SP',
-          totalArea: 500.0,
-          arableArea: 375.0,
-          vegetationArea: 125.0,
-          createdAt: '2024-01-15T11:00:00.000Z',
-          updatedAt: '2024-01-15T11:00:00.000Z',
-          producer: {
-            id: '123e4567-e89b-12d3-a456-426614174000',
-            name: 'João Silva Santos',
-            documentNumber: '52998224725',
-            documentType: 'CPF',
-          },
-          cropHarvests: [
-            {
-              id: 'abc123-def456-ghi789',
-              plantedArea: 200.0,
-              crop: {
-                id: 'crop123',
-                name: 'Soja',
-              },
-              harvest: {
-                id: 'harvest123',
-                name: 'Safra 2024',
-                year: 2024,
-              },
+      example: {
+        data: [
+          {
+            id: '789e0123-e89b-12d3-a456-426614174002',
+            name: 'Fazenda Boa Esperança',
+            city: 'Ribeirão Preto',
+            state: 'SP',
+            totalArea: 500.0,
+            arableArea: 375.0,
+            vegetationArea: 125.0,
+            createdAt: '2024-01-15T11:00:00.000Z',
+            updatedAt: '2024-01-15T11:00:00.000Z',
+            producer: {
+              id: '123e4567-e89b-12d3-a456-426614174000',
+              name: 'João Silva Santos',
+              documentNumber: '52998224725',
+              documentType: 'CPF',
             },
-          ],
-        },
-      ],
+            cropHarvests: [
+              {
+                id: 'abc123-def456-ghi789',
+                plantedArea: 200.0,
+                crop: {
+                  id: 'crop123',
+                  name: 'Soja',
+                },
+                harvest: {
+                  id: 'harvest123',
+                  name: 'Safra 2024',
+                  year: 2024,
+                },
+              },
+            ],
+          },
+        ],
+        total: 1,
+        page: 1,
+        limit: 10
+      },
     },
   })
-  async findAll(): Promise<Farm[]> {
+  async findAll(
+    @Query() paginationQuery: PaginationQueryDto
+  ) {
     this.logger.log('GET /farms');
-    return this.farmsService.findAll();
+    return this.farmsService.findAll(paginationQuery);
   }
 
   @Get(':id')

@@ -7,6 +7,7 @@ import {
   Put,
   Delete,
   Logger,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,6 +20,7 @@ import { CreateProducerDto } from './dto/create-producer.dto';
 import { UpdateProducerDto } from './dto/update-producer.dto';
 import { Producer } from './entities/producer.entity';
 import { ProducersService } from './producer.service';
+import { PaginationQueryDto } from '../../shared/dto/pagination-query.dto';
 
 @ApiTags('producers')
 @Controller('producers')
@@ -112,33 +114,40 @@ export class ProducersController {
     status: 200,
     description: 'Lista de produtores',
     schema: {
-      example: [
-        {
-          id: '123e4567-e89b-12d3-a456-426614174000',
-          name: 'João Silva Santos',
-          documentNumber: '52998224725',
-          documentType: 'CPF',
-          isActive: true,
-          createdAt: '2024-01-15T10:30:00.000Z',
-          updatedAt: '2024-01-15T10:30:00.000Z',
-          farms: [
-            {
-              id: '456e7890-e89b-12d3-a456-426614174001',
-              name: 'Fazenda Boa Esperança',
-              city: 'Ribeirão Preto',
-              state: 'SP',
-              totalArea: 500.0,
-              arableArea: 350.0,
-              vegetationArea: 150.0,
-            },
-          ],
-        },
-      ],
+      example: {
+        data: [
+          {
+            id: '123e4567-e89b-12d3-a456-426614174000',
+            name: 'João Silva Santos',
+            documentNumber: '52998224725',
+            documentType: 'CPF',
+            isActive: true,
+            createdAt: '2024-01-15T10:30:00.000Z',
+            updatedAt: '2024-01-15T10:30:00.000Z',
+            farms: [
+              {
+                id: '456e7890-e89b-12d3-a456-426614174001',
+                name: 'Fazenda Boa Esperança',
+                city: 'Ribeirão Preto',
+                state: 'SP',
+                totalArea: 500.0,
+                arableArea: 350.0,
+                vegetationArea: 150.0,
+              },
+            ],
+          },
+        ],
+        total: 1,
+        page: 1,
+        limit: 10
+      },
     },
   })
-  async findAll(): Promise<Producer[]> {
+  async findAll(
+    @Query() paginationQuery: PaginationQueryDto
+  ) {
     this.logger.log('GET /producers');
-    return this.producersService.findAll();
+    return this.producersService.findAll(paginationQuery);
   }
 
   @Get(':id')
